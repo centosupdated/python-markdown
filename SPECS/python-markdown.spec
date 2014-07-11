@@ -1,6 +1,6 @@
 %{!?python_sitelib: %global python_sitelib %(%{__python} -c "from distutils.sysconfig import get_python_lib; print get_python_lib()")}
 
-%if 0%{?fedora} || 0%{?rhel} > 6
+%if 0%{?fedora}
 %global with_python3 1
 %{!?python3_version: %global python3_version %(%{__python3} -c "import sys; sys.stdout.write(sys.version[:3])")}
 %endif
@@ -8,26 +8,20 @@
 %define srcname Markdown
 
 Name:           python-markdown
-Version:        2.1.1
+Version:        2.4.1
 Release:        1%{?dist}
 Summary:        Markdown implementation in Python
 Group:          Development/Languages
 License:        BSD
-URL:            http://www.freewisdom.org/projects/python-markdown/
+URL:            http://packages.python.org/%{srcname}/
 Source0:        http://pypi.python.org/packages/source/M/%{srcname}/%{srcname}-%{version}.tar.gz
-BuildRoot:      %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 BuildArch:      noarch
-BuildRequires:  python-devel
+BuildRequires:  python-devel >= 2.6
 BuildRequires:  python-nose
-%if 0%{?rhel} && 0%{?rhel} < 7
-BuildRequires:  python-elementtree
-Requires:       python-elementtree
-%endif
+Requires:       python >= 2.6
 %if 0%{?with_python3}
-BuildRequires:  python3-devel
+BuildRequires:  python3-devel >= 3.1
 BuildRequires:  python3-nose
-# for converting before running the tests:
-BuildRequires:  /usr/bin/2to3
 %endif # with_python3
 
 
@@ -41,6 +35,7 @@ there are a few known issues.
 %package -n python3-markdown
 Summary:        Markdown implementation in Python
 Group:          Development/Languages
+Requires:       python3 >= 3.1
 
 
 %description -n python3-markdown
@@ -56,6 +51,10 @@ there are a few known issues.
 # remove shebangs
 find markdown -type f -name '*.py' \
   -exec sed -i -e '/^#!/{1D}' {} \;
+
+# fix line-ending
+find bin docs -type f \
+  -exec sed -i 's/\r//' {} \;
 
 %if 0%{?with_python3}
 cp -a . %{py3dir}
@@ -73,7 +72,6 @@ popd
 
 
 %install
-rm -rf %{buildroot}
 %{__python} setup.py install -O1 --skip-build --root %{buildroot}
 
 # rename binary
@@ -93,22 +91,16 @@ ln -s markdown_py-%{python_version} %{buildroot}%{_bindir}/markdown_py
 
 
 %check
-./run-tests.py
+%{__python} run-tests.py
 
 %if 0%{?with_python3}
 pushd %{py3dir}
-2to3 -d -w -n markdown tests run-tests.py > /dev/null
-./run-tests.py
+%{__python3} run-tests.py
 popd
 %endif # with_python3
 
 
-%clean
-rm -rf %{buildroot}
-
-
 %files
-%defattr(-,root,root,-)
 %doc build/docs/*
 %{python_sitelib}/*
 %{_bindir}/markdown_py
@@ -117,7 +109,6 @@ rm -rf %{buildroot}
 
 %if 0%{?with_python3}
 %files -n python3-markdown
-%defattr(-,root,root,-)
 %doc build/docs/*
 %{python3_sitelib}/*
 %{_bindir}/markdown_py-%{python3_version}
@@ -125,6 +116,33 @@ rm -rf %{buildroot}
 
 
 %changelog
+* Wed Jun  4 2014 Thomas Moschny <thomas.moschny@gmx.de> - 2.4.1-1
+- Update to 2.4.1.
+
+* Tue Apr 15 2014 Thomas Moschny <thomas.moschny@gmx.de> - 2.4-1
+- Update to 2.4.
+- Spec file cleanups.
+
+* Thu Jan 09 2014 Dennis Gilmore <dennis@ausil.us> - 2.2.1-3
+- no python3 in RHEL 7
+
+* Thu Feb 14 2013 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 2.2.1-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_19_Mass_Rebuild
+
+* Fri Nov 23 2012 Thomas Moschny <thomas.moschny@gmx.de> - 2.2.1-1
+- Update to 2.2.1.
+
+* Sat Aug 04 2012 David Malcolm <dmalcolm@redhat.com> - 2.2.0-3
+- rebuild for https://fedoraproject.org/wiki/Features/Python_3.3
+
+* Sat Jul 21 2012 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 2.2.0-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_18_Mass_Rebuild
+
+* Sat Jul 14 2012 Thomas Moschny <thomas.moschny@gmx.de> - 2.2.0-1
+- Update to 2.2.0.
+- Update url.
+- Add patch from upstream git for failing test.
+
 * Wed Feb  8 2012 Thomas Moschny <thomas.moschny@gmx.de> - 2.1.1-1
 - Update to 2.1.1.
 
